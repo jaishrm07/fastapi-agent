@@ -192,7 +192,20 @@ Current coverage target result in this repo: `82%`.
 
 ## Future Improvements
 
-- Persistent memory backend and agent response cache eviction.
-- Richer graph schema for call targets, decorators, and cross-module symbol resolution.
-- Stronger incremental indexing with filesystem watchers or git diff integration.
-- Token-level streaming from the orchestrator instead of chunked text batching.
+### Next-Level Scalability Roadmap
+
+1. Replace in-memory session storage with Redis or Postgres-backed memory so conversation state, caches, and routing decisions survive restarts and can be shared across multiple orchestrator replicas.
+2. Move indexing and long-running analysis jobs onto a queue-driven worker layer using Celery, Dramatiq, or a similar async job system so the gateway and orchestrator stay responsive under heavy load.
+3. Add a durable repository ingestion pipeline with webhook-triggered indexing, git diff based incremental updates, and per-repository job isolation so the system can handle many repos concurrently instead of one-off local indexing.
+4. Introduce a real service-to-service transport boundary with retries, deadlines, circuit breakers, and idempotency keys so agent failures degrade cleanly instead of cascading across the stack.
+5. Shard responsibility between online query agents and offline enrichment workers so expensive graph expansion, embedding generation, and pattern extraction happen ahead of time rather than during user-facing requests.
+6. Expand the graph layer to support multi-tenant repository partitions, richer symbol resolution, precomputed dependency paths, and hot query indexes so graph traversal cost does not grow linearly with repository size.
+7. Add semantic retrieval alongside AST and graph search by storing embeddings for code snippets, docstrings, and entity summaries in a vector store, then letting the orchestrator blend symbolic and semantic search results.
+8. Upgrade the orchestrator into a policy-driven planner that can choose parallel fan-out, sequential tool chains, cached answers, or fallback templates based on latency budgets, confidence thresholds, and tenant-specific preferences.
+9. Add streaming at the orchestration layer with partial agent result emission so users can see graph hits, code snippets, and synthesized summaries progressively instead of waiting for the full response to finish.
+10. Introduce horizontal scaling and stateless deployment patterns for gateway and orchestrator services behind a load balancer, with shared backing stores for memory, graph metadata, and job coordination.
+11. Add production observability with distributed tracing, per-agent latency histograms, graph query cost tracking, queue depth monitoring, and correlation-ID based request debugging across every service boundary.
+12. Strengthen reliability with rate limiting, admission control, backpressure, repository size quotas, and model-free fallback responses so the platform remains stable during traffic spikes or partial outages.
+13. Harden the system for enterprise use with tenant-aware auth, repository-level authorization, secret rotation, audit logging, sandboxed code access rules, and stricter controls around custom graph queries.
+14. Add evaluation infrastructure for answer quality, tool-routing accuracy, indexing freshness, and regression detection so changes to the planner or graph schema can be validated continuously rather than manually spot-checked.
+15. Move deployment toward Kubernetes or another orchestration platform with autoscaling workers, rolling updates, health-based restarts, and separate environments for development, staging, and production.
