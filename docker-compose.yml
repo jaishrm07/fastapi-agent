@@ -1,0 +1,131 @@
+services:
+  neo4j:
+    image: neo4j:5.26.22
+    environment:
+      NEO4J_AUTH: "${NEO4J__USERNAME:-neo4j}/${NEO4J__PASSWORD:-neo4jpassword}"
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    volumes:
+      - neo4j_data:/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "cypher-shell -u ${NEO4J__USERNAME:-neo4j} -p ${NEO4J__PASSWORD:-neo4jpassword} 'RETURN 1;' || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  memory:
+    build:
+      context: .
+      dockerfile: agents/memory/Dockerfile
+    env_file:
+      - .env
+    ports:
+      - "8104:8104"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8104/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  indexer:
+    build:
+      context: .
+      dockerfile: agents/indexer/Dockerfile
+    env_file:
+      - .env
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    volumes:
+      - ./data:/data
+    ports:
+      - "8101:8101"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8101/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  graph_query:
+    build:
+      context: .
+      dockerfile: agents/graph_query/Dockerfile
+    env_file:
+      - .env
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    ports:
+      - "8102:8102"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8102/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  code_analyst:
+    build:
+      context: .
+      dockerfile: agents/code_analyst/Dockerfile
+    env_file:
+      - .env
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    ports:
+      - "8103:8103"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8103/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  orchestrator:
+    build:
+      context: .
+      dockerfile: agents/orchestrator/Dockerfile
+    env_file:
+      - .env
+    depends_on:
+      memory:
+        condition: service_healthy
+      indexer:
+        condition: service_healthy
+      graph_query:
+        condition: service_healthy
+      code_analyst:
+        condition: service_healthy
+    ports:
+      - "8100:8100"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8100/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    env_file:
+      - .env
+    depends_on:
+      orchestrator:
+        condition: service_healthy
+    volumes:
+      - ./data:/data
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  neo4j_data:
